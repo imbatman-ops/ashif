@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>For Vibha ❤️</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;background:#000;overflow:hidden;overscroll-behavior:none}
+  body{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+
+  /* soft romantic lighting behind the ASCII (kept very dark: black stage) */
+  .sky{position:fixed;inset:0;overflow:hidden;background:#000}
+  .light{position:absolute;border-radius:50%;will-change:transform,opacity}
+  .l1{width:70vmax;height:70vmax;left:-25vmax;bottom:-35vmax;
+    background:radial-gradient(circle,rgba(255,23,68,.38),rgba(255,23,68,0) 66%);
+    animation:d1 17s ease-in-out infinite alternate}
+  .l2{width:65vmax;height:65vmax;right:-28vmax;top:-30vmax;
+    background:radial-gradient(circle,rgba(142,36,255,.36),rgba(142,36,255,0) 66%);
+    animation:d2 21s ease-in-out infinite alternate}
+  .l3{width:55vmax;height:55vmax;left:50%;top:48%;margin:-27.5vmax 0 0 -27.5vmax;
+    background:radial-gradient(circle,rgba(255,61,154,.25),rgba(255,61,154,0) 66%);
+    animation:d3 9s ease-in-out infinite alternate}
+  @keyframes d1{from{transform:translate3d(0,0,0) scale(1);opacity:.7}to{transform:translate3d(9vmax,-6vmax,0) scale(1.18);opacity:1}}
+  @keyframes d2{from{transform:translate3d(0,0,0) scale(1.1);opacity:.9}to{transform:translate3d(-8vmax,7vmax,0) scale(.92);opacity:.55}}
+  @keyframes d3{from{transform:scale(.88);opacity:.5}to{transform:scale(1.14);opacity:1}}
+  .vig{position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 48%,rgba(0,0,0,0) 55%,rgba(0,0,0,.72) 100%)}
+
+  canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
+  #g{pointer-events:none;mix-blend-mode:screen;opacity:.9;
+    filter:blur(6px) saturate(1.6) brightness(1.35);will-change:transform}
+  #c{cursor:pointer}
+
+  /* ---------- the name, large and glowing, in the centre ---------- */
+  #name{position:fixed;left:0;right:0;top:50%;transform:translateY(-52%);text-align:center;
+    pointer-events:none;white-space:nowrap;line-height:1;
+    font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-style:italic;font-weight:800;
+    font-size:64px;letter-spacing:.07em;
+    filter:drop-shadow(0 0 4px rgba(255,255,255,.55)) drop-shadow(0 0 14px rgba(255,60,130,.95))
+           drop-shadow(0 0 34px rgba(255,45,120,.8)) drop-shadow(0 0 60px rgba(177,60,255,.8))}
+  .nl{display:inline-block;opacity:0;
+    background:linear-gradient(100deg,#ff2d6f 0%,#ffa6d1 22%,#ffffff 38%,#ff6ad5 56%,#c04bff 76%,#ff2d6f 100%);
+    background-size:320% 100%;-webkit-background-clip:text;background-clip:text;
+    color:transparent;-webkit-text-fill-color:transparent}
+  #name.show .nl{
+    animation:enter 1.3s cubic-bezier(.2,.9,.25,1) forwards,shine 5s linear infinite,bob 3.4s ease-in-out infinite;
+    animation-delay:calc(var(--i)*.55s),calc(var(--i)*-.25s),calc(var(--i)*.55s + 1.4s)}
+  #name.out{opacity:0;transition:opacity 3.2s ease-in}
+  @keyframes enter{
+    0%{opacity:0;scale:2.4;filter:blur(16px)}
+    60%{opacity:1;filter:blur(1px)}
+    100%{opacity:1;scale:1;filter:blur(0)}}
+  @keyframes shine{from{background-position:0 0}to{background-position:-320% 0}}
+  @keyframes bob{0%,100%{translate:0 0}50%{translate:0 -.06em}}
+
+  #hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 1.6vh);text-align:center;
+    font:12px/1 system-ui,sans-serif;letter-spacing:.2em;color:rgba(255,170,210,.55);
+    opacity:0;pointer-events:none;transition:opacity 1.6s ease}
+  #hint.on{opacity:1}
+  noscript{position:fixed;inset:0;display:grid;place-items:center;color:#ff7ab8;font:20px sans-serif;text-align:center}
+</style>
+</head>
+<body>
+<div class="sky"><div class="light l1"></div><div class="light l2"></div><div class="light l3"></div></div>
+<canvas id="g" aria-hidden="true"></canvas>
+<canvas id="c" role="img" aria-label="An animated bouquet of ASCII roses and floating hearts around the name Vibha"></canvas>
+<div class="vig"></div>
+<div id="name" aria-label="Vibha"></div>
+<div id="hint">TAP FOR HEARTS ♥</div>
+<noscript>Please enable JavaScript to see Vibha's roses ❤️</noscript>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= timeline ================= */
+const BLOOM = 4.2, VINE_START = 2.0, VINE_TIME = 7.0;
+const T_HEARTS = 13.6, T_NAME = 15.5, T_LOOP = 56.0, FADE_OUT = 3.5;
+
+/* ================= palettes ================= */
+const PAL = {                                   // dark -> light
+  red:   ['#5a0a14', '#8a0f22', '#c4122f', '#ff1f45', '#ff5a73', '#ffa3b0'],
+  pink:  ['#7a1f4a', '#b02a6e', '#e0408f', '#ff5fae', '#ff8ccc', '#ffc4e4'],
+  white: ['#4a4a56', '#8a8a98', '#bcbccb', '#e6e6f0', '#ffffff', '#fff6fb']
+};
+const HEARTS = [                                // edge, body, core, halo
+  ['#ff6a7f', '#e01535', '#a50b26', '#5a1020'],
+  ['#ff8fb0', '#ff4f8b', '#c52a66', '#5d1a40'],
+  ['#ffb6d2', '#ff7fb0', '#d84a8a', '#6d2552'],
+  ['#ffd1e6', '#ffa0cd', '#e070a8', '#7a3a63'],
+  ['#e2b0ff', '#b05cff', '#7d2fd0', '#40206b'],
+  ['#ffffff', '#ffc2dd', '#ff94c0', '#80486a']
+];
+const SPARK_COLS = ['#ffe94d', '#fff4a8', '#ffffff', '#33f0ff', '#7ff6ff', '#ff5cf2', '#ff8ee0', '#ffc2f2', '#b5ff5c', '#ffb347', '#a98bff'];
+const SPARK_CH = ['✦', '✧', '*', '+', '·'];
+const PETAL_COLS = ['#d4122f', '#ff1f45', '#ff5a73', '#ff5fae', '#ff8ccc', '#ffc4e4', '#ffffff', '#e8e8f2', '#e0408f'];
+const GREEN = ['#238a43', '#2fb85a', '#1b6e37', '#4be07a'];
+const STAR_COLS = ['#4a2060', '#8a5aa0', '#c9a0dc', '#ffd9f4', '#ffffff', '#ffffff'];
+const BOW = [' .--.   .--. ', '(  ♥ \\ / ♥  )', " `--( @ )--' ", '     /|\\     ', '    / | \\    '];
+const BOW_COL = ['#ff7df0', '#ee52e8', '#ff9bd2', '#d46bff', '#c04bff'];
+
+/* ================= helpers ================= */
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const gl = document.getElementById('g'), gctx = gl.getContext('2d');
+const nameEl = document.getElementById('name'), hintEl = document.getElementById('hint');
+const MONO = '"Courier New",ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace';
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[(Math.random() * a.length) | 0];
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const INV2PI = 1 / 6.283185307179586;
+
+const TAB = new Map();                          // cached rose geometry per cell offset
+function tab(dx, dy) {
+  const k = dx * 1000 + dy; let v = TAB.get(k);
+  if (!v) { const ex = dx * 0.5; v = [ex, dy, Math.hypot(ex, dy), Math.atan2(dy, ex), -ex * 0.5 - dy]; TAB.set(k, v); }
+  return v;
+}
+function line(x0, y0, x1, y1) {
+  const n = Math.floor(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)));
+  if (n === 0) return [[x0, y0]];
+  const o = []; for (let i = 0; i <= n; i++) o.push([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]);
+  return o;
+}
+
+/* name letters */
+'VIBHA'.split('').forEach((c, i) => {
+  const s = document.createElement('span'); s.className = 'nl'; s.textContent = c; s.style.setProperty('--i', i);
+  nameEl.appendChild(s);
+});
+
+/* ================= state ================= */
+let vw, vh, dpr, font, cw, ch, cols, rows, offC, offR;
+let W, H, R, yT, yB, cx, cy, ry_, rx_, amp, thr;
+let roses, leaves, stars, hearts, sparks, petals;
+let spawnAcc = 0, lastT = 0, diss = 0, lastFill = '', lastAlpha = 1;
+let t0 = 0, nameShown = false, nameOut = false, mask = false, boxHW = 0, boxHH = 0;
+
+function layout() {
+  vw = innerWidth; vh = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+  font = clamp(Math.min(vw / (0.6 * 106), vh / (1.12 * 46)), 6, 22);
+  cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
+  gl.width = Math.max(2, Math.ceil(vw / 5)); gl.height = Math.max(2, Math.ceil(vh / 5));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.font = font + 'px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  cw = ctx.measureText('M').width || font * 0.6; ch = font * 1.12;
+  cols = vw / cw; rows = vh / ch;
+  W = Math.min(Math.floor(cols), 130);
+  H = Math.min(Math.floor(rows), Math.floor(W * 0.62), 56);
+  offC = (cols - W) / 2; offR = (rows - H) / 2;
+  build();
+  placeName();
+}
+
+function build() {
+  R = clamp(Math.min(H * 0.12, W * 0.05 - 0.5), 2.2, 6.4);
+  yT = R + 2; yB = H - 9;
+  cx = W / 2; cy = (yT + yB) / 2; ry_ = (yB - yT) / 2; rx_ = W * 0.40;
+  amp = 0.6 + 1.7 * Math.min(1, W / 100);
+  thr = new Float32Array(W * H).map(() => Math.random());
+
+  roses = [];
+  const namesB = ['red', 'white', 'pink', 'red', 'white'], namesS = ['pink', 'red', 'white', 'pink', 'red', 'pink'];
+  const add = (kind, side, alpha, rr, pal, ph) => {
+    const x = cx + side * rx_ * Math.sin(alpha), y = cy + ry_ * Math.cos(alpha);
+    roses.push({ kind, alpha, bx: x, by: y, R: rr, pal: PAL[pal], delay: VINE_START - 0.2 + VINE_TIME * alpha / Math.PI + (side > 0 ? 0.12 : 0),
+                 ph: ph + (side > 0 ? 0.9 : 0), hx: x, hy: y, burst: false });
+  };
+  [0.25, 0.75, 1.25, 1.75, 2.25, 2.85].forEach((a, i) => [-1, 1].forEach(s => add('small', s, a, R * 0.55, namesS[i], i * 1.3)));
+  [0.5, 1.0, 1.5, 2.0, 2.5].forEach((a, i) => [-1, 1].forEach(s => add('big', s, a, R, namesB[i], i * 1.9 + 0.4)));
+  add('top', 0, Math.PI, R * 1.05, 'white', 0.7);
+  add('bottom', 0, 0, R * 1.3, 'red', 2.2);
+  roses[roses.length - 1].delay = 1.5;
+
+  leaves = []; let k = 0;
+  for (let a = 0.2; a < Math.PI - 0.15; a += 0.34, k++) for (const s of [-1, 1]) leaves.push([a, s, k % 2 === 0 ? 1 : -1]);
+
+  stars = Array.from({ length: Math.round(W * H / 42) }, () => ({
+    x: rnd(0, W), y: rnd(0, H), ph: rnd(0, 6.3), sp: rnd(0.8, 2.4), c: pick(['·', '.', '+', '✦', '*', '✧'])
+  }));
+  resetScene();
+}
+
+function resetScene() {
+  hearts = []; sparks = []; spawnAcc = 0; lastT = 0;
+  roses.forEach(r => r.burst = false);
+  petals = Array.from({ length: Math.round(Math.min(40, 20 + W * H / 220)) }, () => ({ act: false, wait: rnd(3, 18) }));
+}
+
+function placeName() {
+  const innerPx = (rx_ - 2 * R - 1) * 2 * cw;
+  const innerH = (ry_ - R * 0.7) * 2 * ch;
+  const fs = clamp(Math.min(innerPx / 4.4, innerH / 1.25), 26, 230);
+  nameEl.style.fontSize = fs + 'px';
+  boxHW = fs * 2.35 / cw; boxHH = fs * 0.62 / ch;
+  nameEl.style.top = ((offR + cy + 0.5) * ch) + 'px';
+}
+
+/* ================= drawing primitives ================= */
+function put(x, y, c, col, a) {
+  if (a === undefined) a = 1;
+  const ix = Math.floor(x + 0.5), iy = Math.floor(y + 0.5);
+  if (ix >= 0 && ix < W && iy >= 0 && iy < H) {
+    const th = thr[iy * W + ix];
+    if (th < diss || (a < 1 && th > a)) return;
+  } else if (ix < -6 || ix > W + 6 || iy < -6 || iy > H + 6) return;
+  if (mask && Math.abs(x - cx) < boxHW && Math.abs(y - cy) < boxHH) return;   // keep the name crisp
+  if (col !== lastFill) { ctx.fillStyle = col; lastFill = col; }
+  ctx.fillText(c, (x + offC + 0.5) * cw, (y + offR + 0.5) * ch);
+}
+
+function sway(y, t, ph) {
+  const h = clamp((yB - y) / Math.max(1, yB - yT), 0, 1);
+  return amp * h * (Math.sin(t * 1.1) + 0.35 * Math.sin(t * 1.9 + ph));
+}
+
+function spark(x, y, n, spread, up, col, ch_) {
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, 6.283), sp = rnd(0.5, 4) * spread;
+    sparks.push({ x, y, vx: Math.cos(a) * sp * 1.8, vy: Math.sin(a) * sp * 0.8 - up, life: rnd(0.7, 1.7),
+                  ch: ch_ || pick(SPARK_CH), col: col || pick(SPARK_COLS) });
+  }
+  if (sparks.length > 420) sparks.splice(0, sparks.length - 420);
+}
+
+/* ================= scene parts ================= */
+function drawStars(t) {
+  for (const s of stars) {
+    const b = (Math.sin(t * s.sp + s.ph) + 1) / 2;
+    if (b > 0.55) { const i = Math.min(5, Math.floor((b - 0.55) / 0.45 * 5.99)); put(s.x, s.y, s.c, STAR_COLS[i]); }
+  }
+}
+
+function drawStems(t) {
+  const f = smooth((t - 0.3) / 1.5); if (f <= 0) return;
+  for (const off of [-3, 0, 3]) {
+    const pts = line(cx + off, H - 1, cx, yB), n = Math.max(1, Math.floor(pts.length * f));
+    for (let i = 0; i < n; i++) put(pts[i][0], pts[i][1], off === 0 ? '|' : off < 0 ? '/' : '\\', GREEN[i % 3]);
+  }
+}
+
+function drawVine(t) {
+  const g = Math.PI * clamp((t - VINE_START) / VINE_TIME, 0, 1); if (g <= 0) return;
+  for (let a = 0; a <= g; a += 0.018) {
+    const ca = Math.cos(a), sa = Math.sin(a), y = cy + ry_ * ca, sw = sway(y, t, 0);
+    const dxs = rx_ * ca, dys = -ry_ * sa * 2;
+    let c;
+    if (Math.abs(dys) > 2.2 * Math.abs(dxs)) c = '|';
+    else if (Math.abs(dxs) > 2.2 * Math.abs(dys)) c = '~';
+    else c = dxs * dys < 0 ? '/' : '\\';
+    const mir = c === '/' ? '\\' : c === '\\' ? '/' : c;
+    const col = GREEN[Math.floor(a * 30) % 4];
+    put(cx + rx_ * sa + sw, y, c, col);
+    put(cx - rx_ * sa + sw, y, mir, col);
+  }
+  for (const [a, s, side] of leaves) {
+    if (a > g - 0.05) continue;
+    const k = smooth((g - a) / 0.5), y = cy + ry_ * Math.cos(a);
+    const out = s * side, x = cx + s * rx_ * Math.sin(a) + sway(y, t, 0) + out * 3.2 * k;
+    const gl_ = out > 0 ? '~=>' : '<=~';
+    for (let q = 0; q < 3; q++) put(x - 1 + q, y, gl_[q], GREEN[(q + 1) % 3 + 1], k);
+  }
+}
+
+function drawRose(r, t) {
+  if (t < r.delay) return;
+  const e = smooth((t - r.delay) / BLOOM), fade = Math.min(1, (t - r.delay) / 0.6);
+  const Re = Math.max(1.2, r.R * (0.30 + 0.70 * e) * (1 + 0.025 * Math.sin(t * 2.1 + r.ph)));
+  const ry = Math.floor(Re) + 1, rx = Math.floor(Re * 2) + 2;
+  const tight = 1.3 + 2.2 * e, ripple = 0.10 * Math.sin(t * 1.5 + r.ph), pal = r.pal;
+  const hx = r.hx, hy = r.hy;
+  for (let dy = -ry; dy <= ry; dy++) for (let dx = -rx; dx <= rx; dx++) {
+    const [ex, ey, rr, a, lx] = tab(dx, dy), d = rr / Re;
+    if (d > 1) continue;
+    let sp = (d * tight - a * INV2PI + ripple) % 1; if (sp < 0) sp += 1;
+    const v = 0.55 * (0.5 + 0.5 * lx / Re) + 0.25 * d + 0.25 * (1 - sp);
+    let idx = clamp(Math.floor(v * 5.2), 0, 5), c;
+    if (d < 0.2) { c = '@'; idx = Math.max(0, idx - 1); }
+    else if (d > 0.9) { c = Math.abs(ey) > Math.abs(ex) * 0.9 ? (ey > 0 ? '_' : '-') : (ex < 0 ? '(' : ')'); idx = Math.min(5, idx + 1); }
+    else if (sp < 0.16) { c = Math.abs(ey) > Math.abs(ex) ? (ey < 0 ? '-' : '~') : (ex > 0 ? ')' : '('); idx = Math.min(5, idx + 2); }
+    else c = d < 0.5 ? '%' : d < 0.78 ? '&' : '8';
+    put(hx + dx, hy + dy, c, pal[idx], fade);
+  }
+  if (e < 0.85) { put(hx - 1, hy + ry, '\\', '#2fb85a'); put(hx, hy + ry, 'V', '#4be07a'); put(hx + 1, hy + ry, '/', '#2fb85a'); }
+  if (e >= 1 && !r.burst) { r.burst = true; spark(hx, hy, 14, 1.6, 0.5); }
+}
+
+function drawBow(t) {
+  if (t < 2.2) return;
+  const k = Math.floor((t - 2.2) / 0.12), by = H - 5, bx = Math.floor(cx) - 6;
+  for (let j = 0; j < BOW.length && j <= k; j++) for (let q = 0; q < BOW[j].length; q++)
+    put(bx + q, by + j, BOW[j][q], BOW[j][q] === '♥' ? '#ff2d5f' : BOW_COL[j]);
+}
+
+function drawHeart(x, y, s, hp) {
+  const [edge, body, core, halo] = hp, ix = Math.round(x), iy = Math.round(y);
+  if (s < 1.25) {
+    put(x, y, '♥', edge);
+    if (s > 0.7) { put(x - 2, y, '·', halo); put(x + 2, y, '·', halo); }
+    return;
+  }
+  const ry = Math.floor(s * 1.5) + 2, rx = Math.floor(s * 2.9) + 3, inv = 1 / s;
+  for (let dy = -ry; dy <= ry; dy++) {
+    const Y = -dy * inv + 0.12, Y2 = Y * Y, Y3 = Y2 * Y;
+    for (let dx = -rx; dx <= rx; dx++) {
+      const X = dx * 0.5 * inv, X2 = X * X;
+      const f = Math.pow(X2 + Y2 - 1, 3) - X2 * Y3;
+      if (f <= 0) {
+        const Xi = X * 1.3, Yi = Y * 1.3, Xi2 = Xi * Xi, Yi2 = Yi * Yi;
+        const fi = Math.pow(Xi2 + Yi2 - 1, 3) - Xi2 * Yi * Yi2;
+        put(x + dx, y + dy, '♥', fi > 0 ? edge : (X < -0.15 && Y > 0.35) ? core : body);
+      } else {
+        const Xo = X * 0.78, Yo = Y * 0.78, Xo2 = Xo * Xo, Yo2 = Yo * Yo;
+        if (Math.pow(Xo2 + Yo2 - 1, 3) - Xo2 * Yo * Yo2 <= 0 && ((dx + dy + ix) & 1) === 0) put(x + dx, y + dy, '·', halo);
+      }
+    }
+  }
+}
+
+function spawnHeart(t) {
+  const c = roses.filter(r => r.kind === 'small' && t - r.delay > 1);
+  if (!c.length) return;
+  const r = pick(c);
+  hearts.push({ x0: r.hx + (cx - r.hx) * 0.06 + rnd(-1.2, 1.2), y: r.hy, vy: rnd(1.4, 3.2), wob: rnd(0.8, 2.6), f: rnd(0.7, 1.6),
+                ph: rnd(0, 6.3), base: pick([1, 1.3, 1.6, 1.9, 2.4, 2.9, 3.4]) * (0.55 + 0.45 * Math.min(1.4, R / 4)),
+                age: 0, life: rnd(9, 15), hp: pick(HEARTS), x: 0 });
+}
+
+function drawHearts(t, dt) {
+  if (t >= T_HEARTS) {
+    spawnAcc += (t < T_HEARTS + 2.5 ? 6 : 1.5) * dt;
+    while (spawnAcc >= 1) { spawnAcc -= 1; if (hearts.length < 30) spawnHeart(t); }
+  }
+  for (let i = hearts.length - 1; i >= 0; i--) {
+    const h = hearts[i];
+    h.age += dt; h.y -= h.vy * dt; h.x = h.x0 + h.wob * Math.sin(h.age * h.f + h.ph);
+    if (h.age > h.life || h.y < -4) { hearts.splice(i, 1); continue; }
+    const beat = 1 + 0.22 * Math.pow(Math.max(0, Math.sin(t * 4.2 + h.ph)), 2) + 0.06 * Math.sin(t * 1.7 + h.ph);
+    const s = h.base * Math.min(smooth(h.age / 1.3), smooth((h.life - h.age) / 1.2)) * beat;
+    if (s < 0.25) continue;
+    drawHeart(h.x, h.y, s, h.hp);
+    if (s > 1.3 && Math.random() < 0.22) spark(h.x + rnd(-s, s) * 2, h.y + rnd(-s, s), 1, 0.5, -0.4);
+  }
+}
+
+function drawOrbit(t) {
+  const k = smooth((t - T_NAME - 1) / 2); if (k <= 0) return;
+  const n = 10, rxo = (rx_ - 2 * R) * 0.92, ryo = clamp(ry_ - R * 0.9, 4, 12);
+  for (let j = 0; j < n; j++) {
+    const a = t * 0.45 + j * 6.283 / n, x = cx + Math.cos(a) * rxo, y = cy + Math.sin(a) * ryo;
+    const beat = 1 + 0.3 * Math.pow(Math.max(0, Math.sin(t * 4.2 + j)), 2);
+    drawHeart(x, y, (j % 2 ? 1.15 : 1.7) * k * beat * (0.8 + 0.2 * Math.min(1.4, R / 4)), HEARTS[j % HEARTS.length]);
+  }
+}
+
+function drawPetals(t, dt) {
+  for (const p of petals) {
+    if (!p.act) {
+      p.wait -= dt; if (p.wait > 0 || t < 3) continue;
+      const bl = roses.filter(r => t - r.delay > 1.5); if (!bl.length) { p.wait = 0.5; continue; }
+      const r = pick(bl);
+      Object.assign(p, { act: true, x: r.hx + rnd(-r.R, r.R) * 1.6, y: r.hy, vy: rnd(1.6, 3.6), amp: rnd(1.2, 4), f: rnd(0.6, 1.6),
+                         ph: rnd(0, 6.3), drift: rnd(-0.8, 0.9), ch: pick([',', '"', '~', ')', '(', '`', "'"]), col: pick(PETAL_COLS), age: 0 });
+      p.bx = p.x; continue;
+    }
+    p.age += dt; p.y += p.vy * dt; p.bx += p.drift * dt * 2;
+    if (p.y > H + 1) { p.act = false; p.wait = rnd(0, 3); continue; }
+    put(p.bx + p.amp * Math.sin(p.f * t + p.ph), p.y, p.ch, p.col, Math.min(1, p.age * 2));
+  }
+}
+
+function drawSparks(dt) {
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i]; s.life -= dt;
+    if (s.life <= 0) { sparks.splice(i, 1); continue; }
+    s.vy += 2.5 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.985;
+    const tw = s.life < 0.5 && Math.floor(s.life * 24) % 2;
+    put(s.x, s.y, tw ? '·' : s.ch, s.col, Math.min(1, s.life / 0.9));
+  }
+}
+
+/* ================= main loop ================= */
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!t0) t0 = now;
+  let t = (now - t0) / 1000;
+  if (t >= T_LOOP) {                                  // seamless restart
+    t0 += T_LOOP * 1000; t -= T_LOOP; resetScene();
+    nameEl.classList.remove('show', 'out'); nameShown = nameOut = false;
+  }
+  const dt = clamp(t - lastT, 0, 0.1); lastT = t;
+  diss = Math.max(Math.max(0, 1 - t / 1.6), clamp((t - (T_LOOP - FADE_OUT)) / FADE_OUT, 0, 1));
+
+  ctx.clearRect(0, 0, vw, vh); lastFill = ''; ctx.globalAlpha = 1;
+  for (const r of roses) { r.hx = r.bx + sway(r.by, t, r.ph); r.hy = r.by + 0.3 * Math.sin(t * 1.6 + r.ph); }
+
+  drawStars(t); drawStems(t); drawVine(t);
+  for (const kind of ['small', 'big', 'top', 'bottom']) for (const r of roses) if (r.kind === kind) drawRose(r, t);
+  drawBow(t);
+  mask = t > T_NAME + 0.4;
+  drawHearts(t, dt); drawOrbit(t); drawPetals(t, dt); drawSparks(dt);
+  mask = false;
+
+  gctx.clearRect(0, 0, gl.width, gl.height);
+  gctx.drawImage(cv, 0, 0, gl.width, gl.height);
+
+  if (!nameShown && t >= T_NAME) {
+    nameShown = true; nameEl.classList.add('show');
+    setTimeout(() => hintEl.classList.add('on'), 4000);
+    setTimeout(() => hintEl.classList.remove('on'), 10000);
+  }
+  if (!nameOut && t >= T_LOOP - FADE_OUT) { nameOut = true; nameEl.classList.add('out'); }
+  // sparkles from the name while it is revealed
+  if (t > T_NAME && t < T_NAME + 4.5 && Math.random() < 0.6) {
+    const wnm = (rx_ - 2 * R - 1) * 2;
+    spark(cx + rnd(-wnm / 2, wnm / 2), cy + rnd(-2, 2), 2, 0.7, 0.8);
+  }
+}
+
+cv.addEventListener('pointerdown', e => {
+  const x = e.clientX / cw - offC - 0.5, y = e.clientY / ch - offR - 0.5;
+  for (let i = 0; i < 6; i++) hearts.push({ x0: x + rnd(-2, 2), y: y + rnd(-1, 1), vy: rnd(2, 4), wob: rnd(0.8, 2), f: rnd(0.8, 1.6),
+    ph: rnd(0, 6.3), base: pick([1, 1.3, 1.6, 2.1]), age: 0, life: rnd(4, 7), hp: pick(HEARTS), x: 0 });
+  spark(x, y, 24, 1.8, 1);
+});
+
+let rz = 0;
+addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(layout, 120); });
+addEventListener('orientationchange', () => { clearTimeout(rz); rz = setTimeout(layout, 250); });
+layout();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
